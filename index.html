@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>상식 퀴즈 게임</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideRight {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pop {
+      0%  { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); }
+      100%{ transform: scale(1);    opacity: 1; }
+    }
+    .fade-up { animation: fadeUp 0.28s ease both; }
+
+    .card {
+      background: #1e293b;
+      border-radius: 20px;
+      padding: 40px;
+      width: 100%;
+      max-width: 640px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    /* ── 시작 화면 ── */
+    #start-screen h1 {
+      font-size: 2rem; font-weight: 800; text-align: center; margin-bottom: 8px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    #start-screen .subtitle { text-align: center; color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+
+    .best-banner {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: #1e1b4b; border: 1px solid #6366f1; border-radius: 10px;
+      padding: 8px 16px; margin-bottom: 16px; font-size: 0.88rem; color: #a5b4fc;
+    }
+    .best-banner strong { color: #c4b5fd; font-size: 1rem; }
+
+    /* ── 모드 탭 ── */
+    .mode-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+    .mode-tab {
+      flex: 1; background: #0f172a; border: 2px solid #334155; border-radius: 12px;
+      padding: 10px 6px; font-size: 0.8rem; font-weight: 700; color: #64748b;
+      cursor: pointer; transition: all 0.2s; text-align: center; line-height: 1.4;
+    }
+    .mode-tab:hover { border-color: #6366f1; color: #a5b4fc; }
+    .mode-tab.active { border-color: #6366f1; background: #1e1b4b; color: #a5b4fc; }
+    .mode-info {
+      text-align: center; font-size: 0.8rem; color: #475569; margin-bottom: 16px; min-height: 1.2em;
+    }
+
+    .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .cat-btn {
+      background: #0f172a; border: 2px solid #334155; border-radius: 14px;
+      padding: 20px 16px; cursor: pointer; text-align: center; transition: all 0.2s; color: #f1f5f9;
+    }
+    .cat-btn:hover { border-color: #6366f1; background: #1a1f35; }
+    .cat-btn.selected { border-color: #6366f1; background: #1e1b4b; }
+    .cat-btn .icon { font-size: 1.8rem; margin-bottom: 6px; }
+    .cat-btn .name { font-weight: 700; font-size: 1rem; }
+    .cat-btn .count { font-size: 0.8rem; color: #64748b; margin-top: 2px; }
+
+    .start-row { display: flex; gap: 12px; }
+    .stats-link-btn {
+      background: #0f172a; border: 2px solid #334155; border-radius: 14px;
+      padding: 18px 20px; font-size: 1rem; font-weight: 700; color: #94a3b8;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .stats-link-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+    .start-btn {
+      flex: 1; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none;
+      border-radius: 14px; padding: 18px; font-size: 1.1rem; font-weight: 700;
+      color: #fff; cursor: pointer; transition: opacity 0.2s;
+    }
+    .start-btn:hover { opacity: 0.9; }
+
+    /* ── 퀴즈 화면 ── */
+    #quiz-screen { display: none; }
+    .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+    .category-badge {
+      background: #1e1b4b; border: 1px solid #6366f1; color: #a5b4fc;
+      padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+    }
+    .combo-badge {
+      background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff;
+      font-weight: 800; font-size: 0.78rem; padding: 3px 10px; border-radius: 20px;
+      animation: pop 0.25s ease; white-space: nowrap;
+    }
+    .progress-text { color: #64748b; font-size: 0.85rem; white-space: nowrap; }
+
+    .progress-bar { background: #0f172a; border-radius: 99px; height: 8px; margin-bottom: 12px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      border-radius: 99px; transition: width 0.4s ease;
+    }
+
+    /* ── 타이머 ── */
+    .timer-area {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .timer-bar {
+      flex: 1; background: #0f172a; border-radius: 99px; height: 10px; overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%; border-radius: 99px; transition: width 0.9s linear, background 0.5s;
+    }
+    .timer-text { font-size: 1rem; font-weight: 800; color: #f1f5f9; min-width: 26px; text-align: right; }
+
+    /* ── 퀴즈 액션 ── */
+    .quiz-actions {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    }
+    .score-live {
+      font-size: 0.85rem; font-weight: 700; color: #64748b;
+      background: #0f172a; border-radius: 20px; padding: 4px 12px;
+    }
+    .action-btns { display: flex; gap: 8px; }
+    .hint-btn {
+      background: #0f172a; border: 1px solid #334155; border-radius: 20px;
+      padding: 5px 12px; font-size: 0.8rem; color: #f59e0b; cursor: pointer; transition: all 0.15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .hint-btn:hover:not(:disabled) { border-color: #f59e0b; background: #1c1205; }
+    .hint-btn:disabled { opacity: 0.35; cursor: default; }
+    .hint-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #f59e0b; color: #000; border-radius: 10px;
+      width: 17px; height: 17px; font-size: 0.7rem; font-weight: 800;
+    }
+    .pause-btn {
+      background: #0f172a; border: 1px solid #334155; border-radius: 20px;
+      padding: 5px 12px; font-size: 0.8rem; color: #94a3b8; cursor: pointer; transition: all 0.15s;
+    }
+    .pause-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+
+    .question-text { font-size: 1.15rem; font-weight: 600; line-height: 1.6; margin-bottom: 20px; color: #e2e8f0; }
+
+    /* ── 선택지 + 일시정지 오버레이 ── */
+    .options-wrapper { position: relative; }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .option-btn {
+      background: #0f172a; border: 2px solid #334155; border-radius: 12px;
+      padding: 14px 18px; text-align: left; cursor: pointer; color: #f1f5f9;
+      font-size: 0.95rem; transition: all 0.15s; display: flex; align-items: center; gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: #6366f1; background: #1a1f35; }
+    .option-btn .opt-label {
+      background: #1e293b; border-radius: 8px; width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem; flex-shrink: 0; color: #94a3b8;
+    }
+    .option-btn.correct { border-color: #22c55e; background: #052e16; }
+    .option-btn.correct .opt-label { background: #22c55e; color: #fff; }
+    .option-btn.wrong { border-color: #ef4444; background: #2d0a0a; }
+    .option-btn.wrong .opt-label { background: #ef4444; color: #fff; }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.eliminated { opacity: 0.22; cursor: default; text-decoration: line-through; text-decoration-color: #ef4444; }
+
+    .pause-overlay {
+      position: absolute; inset: 0;
+      background: rgba(15, 23, 42, 0.93); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px; z-index: 10;
+    }
+    .pause-overlay .pause-icon { font-size: 2.5rem; }
+    .pause-overlay .pause-msg { color: #94a3b8; font-size: 0.88rem; }
+    .pause-overlay .resume-btn {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none;
+      border-radius: 12px; padding: 10px 28px; font-size: 0.9rem; font-weight: 700; color: #fff; cursor: pointer;
+    }
+
+    .explanation {
+      margin-top: 16px; background: #0f172a; border-left: 3px solid #6366f1;
+      border-radius: 0 10px 10px 0; padding: 14px 16px; font-size: 0.88rem;
+      color: #94a3b8; line-height: 1.6; display: none; animation: fadeUp 0.25s ease;
+    }
+    .next-btn {
+      width: 100%; margin-top: 20px; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 12px; padding: 15px; font-size: 1rem; font-weight: 700;
+      color: #fff; cursor: pointer; display: none; transition: opacity 0.2s;
+    }
+    .next-btn:hover { opacity: 0.9; }
+
+    /* ── 결과 화면 ── */
+    #result-screen { display: none; text-align: center; }
+    .result-emoji { font-size: 4rem; margin-bottom: 12px; animation: pop 0.45s ease both; }
+    #result-screen h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 8px; }
+    .score-display {
+      font-size: 3.5rem; font-weight: 900;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      margin: 12px 0 4px;
+    }
+    .score-pts { font-size: 1rem; font-weight: 700; color: #f59e0b; margin-bottom: 4px; }
+    .score-sub { color: #64748b; font-size: 0.9rem; margin-bottom: 12px; }
+    .new-record-badge {
+      display: inline-block; background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff; font-weight: 800; font-size: 0.85rem; padding: 5px 14px;
+      border-radius: 20px; margin-bottom: 16px; animation: pop 0.4s ease both;
+    }
+    .stat-row { display: flex; justify-content: center; gap: 24px; margin-bottom: 16px; }
+    .stat-box { background: #0f172a; border-radius: 12px; padding: 14px 24px; min-width: 90px; }
+    .stat-box .stat-val { font-size: 1.6rem; font-weight: 800; }
+    .stat-box .stat-label { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+    .stat-box.correct .stat-val { color: #22c55e; }
+    .stat-box.wrong   .stat-val { color: #ef4444; }
+
+    .detail-grid { display: flex; gap: 10px; margin-bottom: 20px; }
+    .detail-box { background: #0f172a; border-radius: 12px; padding: 12px 10px; text-align: center; flex: 1; }
+    .detail-box .d-val { font-size: 1.2rem; font-weight: 800; color: #a5b4fc; }
+    .detail-box .d-label { font-size: 0.7rem; color: #475569; margin-top: 3px; }
+
+    .result-btns { display: flex; gap: 10px; }
+    .result-btns button {
+      flex: 1; border-radius: 12px; padding: 14px 10px;
+      font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-retry { background: #0f172a; border: 2px solid #334155; color: #f1f5f9; }
+    .btn-retry:hover { border-color: #6366f1; }
+    .btn-share { background: #0f172a; border: 2px solid #334155; color: #a5b4fc; }
+    .btn-share:hover { border-color: #6366f1; background: #1a1f35; }
+    .btn-home { background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; color: #fff; }
+    .btn-home:hover { opacity: 0.9; }
+
+    /* ── 통계 화면 ── */
+    #stats-screen { display: none; }
+    .stats-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .back-btn {
+      background: #0f172a; border: 2px solid #334155; border-radius: 10px;
+      padding: 8px 14px; color: #94a3b8; font-size: 0.88rem; cursor: pointer; transition: all 0.2s;
+    }
+    .back-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+    .stats-header h2 { font-size: 1.4rem; font-weight: 800; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px; }
+    .summary-box { background: #0f172a; border-radius: 14px; padding: 16px 12px; text-align: center; }
+    .summary-box .s-val {
+      font-size: 1.7rem; font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .summary-box .s-label { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
+
+    .stats-section { margin-bottom: 28px; }
+    .section-title {
+      font-size: 0.82rem; font-weight: 700; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px;
+    }
+
+    .cat-stat-row { margin-bottom: 14px; animation: slideRight 0.3s ease both; }
+    .cat-stat-top { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 6px; }
+    .cat-stat-name { font-weight: 600; }
+    .cat-stat-pct { color: #a5b4fc; font-weight: 700; }
+    .cat-bar-bg { background: #0f172a; border-radius: 99px; height: 8px; overflow: hidden; }
+    .cat-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      border-radius: 99px; transition: width 0.6s ease;
+    }
+    .cat-stat-sub { font-size: 0.75rem; color: #475569; margin-top: 4px; }
+
+    .lb-filter { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .lb-filter-btn {
+      background: #0f172a; border: 1px solid #334155; border-radius: 20px;
+      padding: 5px 13px; font-size: 0.8rem; color: #64748b; cursor: pointer; transition: all 0.15s;
+    }
+    .lb-filter-btn:hover  { border-color: #6366f1; color: #a5b4fc; }
+    .lb-filter-btn.active { border-color: #6366f1; background: #1e1b4b; color: #a5b4fc; }
+
+    .lb-entry {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; background: #0f172a; border-radius: 12px; margin-bottom: 8px;
+      animation: slideRight 0.25s ease both;
+    }
+    .lb-rank { font-size: 0.9rem; font-weight: 800; width: 26px; text-align: center; color: #475569; }
+    .lb-rank.gold   { color: #f59e0b; }
+    .lb-rank.silver { color: #94a3b8; }
+    .lb-rank.bronze { color: #b45309; }
+    .lb-info { flex: 1; }
+    .lb-cat    { font-size: 0.78rem; color: #64748b; }
+    .lb-detail { font-size: 0.8rem;  color: #475569; }
+    .lb-score-group { text-align: right; }
+    .lb-score {
+      font-size: 1.25rem; font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .lb-pts { font-size: 0.7rem; color: #475569; margin-top: 1px; }
+    .lb-empty { text-align: center; color: #475569; font-size: 0.9rem; padding: 24px; }
+
+    /* ── 토스트 ── */
+    .toast {
+      position: fixed; bottom: 32px; left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: #334155; color: #f1f5f9; padding: 12px 20px; border-radius: 12px;
+      font-size: 0.9rem; font-weight: 600; opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none; white-space: nowrap; z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── 반응형 ── */
+    @media (max-width: 480px) {
+      .card { padding: 24px 20px; }
+      .summary-box .s-val { font-size: 1.4rem; }
+      .stat-row { gap: 12px; }
+      .stat-box { padding: 12px 16px; min-width: 70px; }
+      .result-btns button { padding: 12px 8px; font-size: 0.82rem; }
+      .mode-tab { font-size: 0.72rem; padding: 8px 4px; }
+      .detail-grid { gap: 7px; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- 시작 화면 -->
+  <div id="start-screen">
+    <h1>🧠 상식 퀴즈</h1>
+    <p class="subtitle">카테고리를 선택하고 퀴즈를 시작하세요</p>
+
+    <div class="best-banner" id="best-banner" style="display:none">
+      🏅 최고 기록: <strong id="best-banner-score"></strong>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="category" onclick="selectMode(this)">📚<br>카테고리</button>
+      <button class="mode-tab" data-mode="full" onclick="selectMode(this)">🎯<br>전체도전</button>
+      <button class="mode-tab" data-mode="speed" onclick="selectMode(this)">⚡<br>스피드</button>
+    </div>
+    <div class="mode-info" id="mode-info">카테고리를 선택하고 10문제를 풀어보세요</div>
+
+    <div id="category-section">
+      <div class="category-grid">
+        <button class="cat-btn" data-cat="한국사" onclick="selectCategory(this)">
+          <div class="icon">🏯</div>
+          <div class="name">한국사</div>
+          <div class="count">10문제</div>
+        </button>
+        <button class="cat-btn" data-cat="과학" onclick="selectCategory(this)">
+          <div class="icon">🔬</div>
+          <div class="name">과학</div>
+          <div class="count">10문제</div>
+        </button>
+        <button class="cat-btn" data-cat="지리" onclick="selectCategory(this)">
+          <div class="icon">🌍</div>
+          <div class="name">지리</div>
+          <div class="count">10문제</div>
+        </button>
+        <button class="cat-btn" data-cat="일반상식" onclick="selectCategory(this)">
+          <div class="icon">💡</div>
+          <div class="name">일반상식</div>
+          <div class="count">10문제</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="start-row">
+      <button class="stats-link-btn" onclick="showStats()">📊 내 기록</button>
+      <button class="start-btn" onclick="startQuiz()">시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- 퀴즈 화면 -->
+  <div id="quiz-screen">
+    <div class="quiz-header">
+      <span class="category-badge" id="cat-badge"></span>
+      <div class="combo-badge" id="combo-badge" style="display:none">🔥 <span id="combo-text"></span>연속!</div>
+      <span class="progress-text" id="progress-text"></span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="timer-area" id="timer-area" style="display:none">
+      <span style="font-size:0.9rem">⏱</span>
+      <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+      <span class="timer-text" id="timer-text">15</span>
+    </div>
+
+    <div class="quiz-actions">
+      <span class="score-live" id="score-live">0점</span>
+      <div class="action-btns">
+        <button class="hint-btn" id="hint-btn" onclick="useHint()">
+          💡 힌트 <span class="hint-count" id="hint-count">3</span>
+        </button>
+        <button class="pause-btn" id="pause-btn" onclick="togglePause()" style="display:none">⏸ 일시정지</button>
+      </div>
+    </div>
+
+    <div class="question-text" id="question-text"></div>
+
+    <div class="options-wrapper">
+      <div class="options" id="options"></div>
+      <div class="pause-overlay" id="pause-overlay" style="display:none">
+        <div class="pause-icon">⏸</div>
+        <div class="pause-msg">일시정지 중</div>
+        <button class="resume-btn" onclick="togglePause()">▶ 계속하기</button>
+      </div>
+    </div>
+
+    <div class="explanation" id="explanation"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">다음 문제 →</button>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="result-screen">
+    <div class="result-emoji" id="result-emoji"></div>
+    <h2 id="result-title"></h2>
+    <div class="score-display" id="score-display"></div>
+    <div class="score-pts" id="score-pts"></div>
+    <div class="score-sub" id="score-sub"></div>
+    <div id="new-record-badge" class="new-record-badge" style="display:none">🎉 최고 기록 갱신!</div>
+    <div class="stat-row">
+      <div class="stat-box correct">
+        <div class="stat-val" id="stat-correct"></div>
+        <div class="stat-label">정답</div>
+      </div>
+      <div class="stat-box wrong">
+        <div class="stat-val" id="stat-wrong"></div>
+        <div class="stat-label">오답</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-total"></div>
+        <div class="stat-label">전체</div>
+      </div>
+    </div>
+    <div class="detail-grid" id="detail-grid"></div>
+    <div class="result-btns">
+      <button class="btn-retry" onclick="retryQuiz()">재도전</button>
+      <button class="btn-share" onclick="shareResult()">📋 결과 공유</button>
+      <button class="btn-home" onclick="goHome()">처음으로</button>
+    </div>
+  </div>
+
+  <!-- 통계 화면 -->
+  <div id="stats-screen">
+    <div class="stats-header">
+      <button class="back-btn" onclick="goHome()">← 돌아가기</button>
+      <h2>📊 내 기록</h2>
+    </div>
+
+    <div class="summary-grid" id="summary-grid"></div>
+
+    <div class="stats-section">
+      <div class="section-title">카테고리별 정답률</div>
+      <div id="category-stats"></div>
+    </div>
+
+    <div class="stats-section">
+      <div class="section-title">최고 기록 TOP 10</div>
+      <div class="lb-filter">
+        <button class="lb-filter-btn active" data-cat="전체"     onclick="switchLeaderboard(this)">전체</button>
+        <button class="lb-filter-btn"        data-cat="한국사"   onclick="switchLeaderboard(this)">한국사</button>
+        <button class="lb-filter-btn"        data-cat="과학"     onclick="switchLeaderboard(this)">과학</button>
+        <button class="lb-filter-btn"        data-cat="지리"     onclick="switchLeaderboard(this)">지리</button>
+        <button class="lb-filter-btn"        data-cat="일반상식" onclick="switchLeaderboard(this)">일반상식</button>
+      </div>
+      <div id="leaderboard-list"></div>
+    </div>
+
+    <!-- 선생님 내보내기 패널 -->
+    <div class="teacher-export-panel" style="margin: 16px 0; padding: 16px; background: #f0f4ff; border-radius: 12px; border: 1px solid #c7d7ff;">
+      <p style="margin: 0 0 8px; font-size: 13px; color: #555; font-weight: 600;">📤 선생님 제출용 성적 내보내기</p>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <input
+          id="student-name-input"
+          type="text"
+          placeholder="이름 입력 (예: 홍길동)"
+          style="flex: 1; padding: 8px 12px; border: 1px solid #c7d7ff; border-radius: 8px; font-size: 14px;"
+        />
+        <button onclick="exportStudentData()" style="padding: 8px 16px; background: #4f6ef7; color: white; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; white-space: nowrap;">
+          내보내기
+        </button>
+      </div>
+      <p style="margin: 8px 0 0; font-size: 11px; color: #888;">JSON 파일로 저장 후 선생님께 제출하세요.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const QUESTIONS = [
+  { id:"KH001", category:"한국사", question:"조선을 건국한 인물은 누구인가?", options:[{id:"A",text:"이성계"},{id:"B",text:"왕건"},{id:"C",text:"최충헌"},{id:"D",text:"정몽주"}], answer:"A", explanation:"이성계는 1392년 위화도 회군 이후 고려를 멸망시키고 조선을 건국하였다." },
+  { id:"KH002", category:"한국사", question:"훈민정음을 창제한 조선의 왕은?", options:[{id:"A",text:"태종"},{id:"B",text:"세조"},{id:"C",text:"세종대왕"},{id:"D",text:"성종"}], answer:"C", explanation:"세종대왕은 1443년 훈민정음을 창제하고 1446년에 반포하였다." },
+  { id:"KH003", category:"한국사", question:"임진왜란이 발생한 해는?", options:[{id:"A",text:"1592년"},{id:"B",text:"1598년"},{id:"C",text:"1636년"},{id:"D",text:"1510년"}], answer:"A", explanation:"임진왜란은 1592년(선조 25년) 일본 도요토미 히데요시의 침략으로 시작되었다." },
+  { id:"KH004", category:"한국사", question:"3·1 운동이 일어난 연도는?", options:[{id:"A",text:"1917년"},{id:"B",text:"1919년"},{id:"C",text:"1921년"},{id:"D",text:"1945년"}], answer:"B", explanation:"3·1 운동은 1919년 3월 1일 일제 강점에 저항하여 전국적으로 일어난 독립운동이다." },
+  { id:"KH005", category:"한국사", question:"고구려, 백제, 신라가 공존했던 시기를 무엇이라 하는가?", options:[{id:"A",text:"남북국 시대"},{id:"B",text:"삼국 시대"},{id:"C",text:"후삼국 시대"},{id:"D",text:"고려 시대"}], answer:"B", explanation:"고구려·백제·신라가 함께 존재한 시기를 삼국 시대라 하며, 676년 신라의 삼국 통일로 막을 내렸다." },
+  { id:"KH006", category:"한국사", question:"한국의 광복절은 몇 월 며칠인가?", options:[{id:"A",text:"7월 17일"},{id:"B",text:"8월 15일"},{id:"C",text:"9월 3일"},{id:"D",text:"10월 3일"}], answer:"B", explanation:"광복절은 1945년 8월 15일 일본의 항복으로 우리나라가 일제 강점에서 해방된 날을 기념하는 국경일이다." },
+  { id:"KH007", category:"한국사", question:"거북선을 만들어 임진왜란에서 활약한 장군은?", options:[{id:"A",text:"권율"},{id:"B",text:"곽재우"},{id:"C",text:"이순신"},{id:"D",text:"김시민"}], answer:"C", explanation:"이순신 장군은 거북선을 개발하고 한산도 대첩 등 주요 해전에서 승리하여 임진왜란을 극복하는 데 결정적 기여를 했다." },
+  { id:"KH008", category:"한국사", question:"조선의 법전 '경국대전'을 완성한 왕은?", options:[{id:"A",text:"세종"},{id:"B",text:"성종"},{id:"C",text:"중종"},{id:"D",text:"연산군"}], answer:"B", explanation:"경국대전은 세조 때 편찬이 시작되어 성종 7년(1485년)에 완성·반포되었다." },
+  { id:"KH009", category:"한국사", question:"신라의 삼국 통일을 이룬 왕은?", options:[{id:"A",text:"진흥왕"},{id:"B",text:"무열왕"},{id:"C",text:"문무왕"},{id:"D",text:"선덕여왕"}], answer:"C", explanation:"문무왕은 당나라 군대를 몰아내고 676년 삼국 통일을 완성하였다." },
+  { id:"KH010", category:"한국사", question:"대한민국 초대 대통령은?", options:[{id:"A",text:"박정희"},{id:"B",text:"이승만"},{id:"C",text:"윤보선"},{id:"D",text:"김구"}], answer:"B", explanation:"이승만은 1948년 대한민국 정부 수립과 함께 초대 대통령으로 취임하였다." },
+  { id:"KH011", category:"한국사", question:"1919년 3·1운동 직후 수립된 대한민국 임시정부의 초기 소재지 도시는?", options:[{id:"A",text:"베이징(북경)"},{id:"B",text:"블라디보스토크"},{id:"C",text:"상하이(상해)"},{id:"D",text:"충칭(중경)"}], answer:"C", explanation:"대한민국 임시정부는 1919년 4월 11일 중국 상하이에서 수립되었다. 이후 1940년 충칭으로 이전하였다." },
+  { id:"SC001", category:"과학", question:"물의 화학식은?", options:[{id:"A",text:"CO₂"},{id:"B",text:"H₂O₂"},{id:"C",text:"H₂O"},{id:"D",text:"NaCl"}], answer:"C", explanation:"물은 수소 원자 2개와 산소 원자 1개로 이루어진 화합물로, 화학식은 H₂O이다." },
+  { id:"SC002", category:"과학", question:"빛의 속도는 약 초속 몇 km인가?", options:[{id:"A",text:"약 30만 km"},{id:"B",text:"약 3만 km"},{id:"C",text:"약 300만 km"},{id:"D",text:"약 3,000 km"}], answer:"A", explanation:"빛의 속도는 진공 중에서 약 299,792,458 m/s, 즉 약 30만 km/s이다." },
+  { id:"SC003", category:"과학", question:"지구에서 가장 가까운 별(태양 제외)은?", options:[{id:"A",text:"시리우스"},{id:"B",text:"베가"},{id:"C",text:"프록시마 센타우리"},{id:"D",text:"북극성"}], answer:"C", explanation:"프록시마 센타우리는 켄타우루스자리에 위치하며 지구로부터 약 4.24광년 떨어진 가장 가까운 별이다." },
+  { id:"SC004", category:"과학", question:"인체에서 혈액을 전신으로 펌프질하는 기관은?", options:[{id:"A",text:"폐"},{id:"B",text:"심장"},{id:"C",text:"간"},{id:"D",text:"신장"}], answer:"B", explanation:"심장은 수축과 이완을 반복하며 혈액을 온몸에 순환시키는 펌프 역할을 한다." },
+  { id:"SC005", category:"과학", question:"DNA의 이중나선 구조를 발견한 과학자 쌍은?", options:[{id:"A",text:"다윈과 멘델"},{id:"B",text:"왓슨과 크릭"},{id:"C",text:"뢴트겐과 퀴리"},{id:"D",text:"파스퇴르와 코흐"}], answer:"B", explanation:"제임스 왓슨과 프랜시스 크릭은 1953년 DNA의 이중나선 구조를 규명하여 1962년 노벨 생리의학상을 받았다." },
+  { id:"SC006", category:"과학", question:"주기율표에서 원소 기호 'Fe'는 어떤 원소인가?", options:[{id:"A",text:"금(Gold)"},{id:"B",text:"구리(Copper)"},{id:"C",text:"철(Iron)"},{id:"D",text:"납(Lead)"}], answer:"C", explanation:"Fe는 라틴어 Ferrum에서 유래한 철의 원소 기호이며, 원자 번호는 26이다." },
+  { id:"SC007", category:"과학", question:"만유인력의 법칙을 발견한 과학자는?", options:[{id:"A",text:"알베르트 아인슈타인"},{id:"B",text:"갈릴레오 갈릴레이"},{id:"C",text:"아이작 뉴턴"},{id:"D",text:"니콜라 테슬라"}], answer:"C", explanation:"아이작 뉴턴은 만유인력의 법칙을 발견하고 1687년 프린키피아에 발표하였다." },
+  { id:"SC008", category:"과학", question:"태양계에서 지름이 가장 큰 행성은?", options:[{id:"A",text:"토성"},{id:"B",text:"천왕성"},{id:"C",text:"목성"},{id:"D",text:"해왕성"}], answer:"C", explanation:"목성은 지름이 약 142,984 km로 태양계에서 가장 큰 행성이며, 지구보다 약 11배 크다." },
+  { id:"SC009", category:"과학", question:"사람의 정상 체온은 약 몇 도(℃)인가?", options:[{id:"A",text:"35.5℃"},{id:"B",text:"36.5℃"},{id:"C",text:"37.5℃"},{id:"D",text:"38.5℃"}], answer:"B", explanation:"사람의 정상 체온은 개인차가 있으나 일반적으로 36.5℃ 내외이며, 38℃ 이상이면 발열로 판단한다." },
+  { id:"SC010", category:"과학", question:"광합성이 일어나는 식물 세포 내 기관은?", options:[{id:"A",text:"미토콘드리아"},{id:"B",text:"리보솜"},{id:"C",text:"엽록체"},{id:"D",text:"골지체"}], answer:"C", explanation:"엽록체에는 클로로필(엽록소)이 들어 있어 빛 에너지를 이용해 이산화탄소와 물을 포도당으로 합성하는 광합성을 담당한다." },
+  { id:"GE001", category:"지리", question:"전통적으로 세계에서 가장 긴 강으로 알려진 강은?", options:[{id:"A",text:"아마존강"},{id:"B",text:"나일강"},{id:"C",text:"양쯔강"},{id:"D",text:"미시시피강"}], answer:"B", explanation:"나일강은 아프리카 북동부를 흐르며 길이가 약 6,650 km로 전통적으로 세계에서 가장 긴 강으로 알려져 있다. 일부 연구에서는 아마존강이 더 길다는 주장도 있다." },
+  { id:"GE002", category:"지리", question:"해발 고도 기준, 세계에서 가장 높은 산은?", options:[{id:"A",text:"K2"},{id:"B",text:"칸첸중가"},{id:"C",text:"에베레스트"},{id:"D",text:"마칼루"}], answer:"C", explanation:"에베레스트산은 히말라야 산맥에 위치하며 해발 8,849 m로 세계 최고봉이다." },
+  { id:"GE003", category:"지리", question:"호주의 수도는 어디인가?", options:[{id:"A",text:"시드니"},{id:"B",text:"멜버른"},{id:"C",text:"브리즈번"},{id:"D",text:"캔버라"}], answer:"D", explanation:"호주의 수도는 캔버라로, 시드니와 멜버른의 수도 분쟁 타협안으로 1913년에 계획 도시로 건설되었다." },
+  { id:"GE004", category:"지리", question:"세계에서 면적이 가장 넓은 나라는?", options:[{id:"A",text:"미국"},{id:"B",text:"중국"},{id:"C",text:"캐나다"},{id:"D",text:"러시아"}], answer:"D", explanation:"러시아는 약 1,710만 km²의 면적으로 세계에서 가장 넓은 나라이며, 유럽과 아시아에 걸쳐 있다." },
+  { id:"GE005", category:"지리", question:"아마존 열대우림이 위치한 대륙은?", options:[{id:"A",text:"아프리카"},{id:"B",text:"아시아"},{id:"C",text:"오세아니아"},{id:"D",text:"남아메리카"}], answer:"D", explanation:"아마존 열대우림은 남아메리카 브라질을 중심으로 펼쳐지며, 지구 전체 열대우림의 절반 이상을 차지한다." },
+  { id:"GE006", category:"지리", question:"사하라 사막이 위치한 대륙은?", options:[{id:"A",text:"아시아"},{id:"B",text:"아프리카"},{id:"C",text:"오세아니아"},{id:"D",text:"남아메리카"}], answer:"B", explanation:"사하라 사막은 아프리카 북부에 위치하며 면적이 약 940만 km²로 세계 최대의 뜨거운 사막이다." },
+  { id:"GE007", category:"지리", question:"일본의 수도는?", options:[{id:"A",text:"오사카"},{id:"B",text:"교토"},{id:"C",text:"도쿄"},{id:"D",text:"나고야"}], answer:"C", explanation:"도쿄는 일본의 수도이자 최대 도시로, 수도권 약 3,700만 명이 거주한다." },
+  { id:"GE008", category:"지리", question:"2023년 기준, 세계에서 인구가 가장 많은 나라는?", options:[{id:"A",text:"중국"},{id:"B",text:"인도"},{id:"C",text:"미국"},{id:"D",text:"인도네시아"}], answer:"B", explanation:"인도는 2023년 기준 약 14억 3천만 명으로 중국을 제치고 세계 최다 인구 국가가 되었다." },
+  { id:"GE009", category:"지리", question:"나일강이 흐르는 대륙은?", options:[{id:"A",text:"아시아"},{id:"B",text:"유럽"},{id:"C",text:"아프리카"},{id:"D",text:"남아메리카"}], answer:"C", explanation:"나일강은 아프리카 동북부를 흐르며 에티오피아·수단·이집트를 거쳐 지중해로 유입된다." },
+  { id:"GE010", category:"지리", question:"남극 대륙을 둘러싼 바다의 이름은?", options:[{id:"A",text:"북극해"},{id:"B",text:"인도양"},{id:"C",text:"남극해(남빙양)"},{id:"D",text:"대서양"}], answer:"C", explanation:"남극 대륙을 둘러싼 바다는 남극해(남빙양)로, 국제수로기구(IHO)가 2000년에 독립된 대양으로 공식 인정하였다." },
+  { id:"GK001", category:"일반상식", question:"올림픽이 처음 개최된 고대 도시는?", options:[{id:"A",text:"아테네"},{id:"B",text:"스파르타"},{id:"C",text:"올림피아"},{id:"D",text:"코린토스"}], answer:"C", explanation:"고대 올림픽은 기원전 776년 그리스 올림피아에서 시작되었으며 4년마다 제우스 신을 기리기 위해 개최되었다." },
+  { id:"GK002", category:"일반상식", question:"노벨상을 제정한 알프레드 노벨의 국적은?", options:[{id:"A",text:"덴마크"},{id:"B",text:"노르웨이"},{id:"C",text:"핀란드"},{id:"D",text:"스웨덴"}], answer:"D", explanation:"알프레드 노벨은 스웨덴의 화학자이자 다이너마이트 발명가로, 유언을 통해 노벨상 기금을 마련하였다." },
+  { id:"GK003", category:"일반상식", question:"셰익스피어의 작품이 아닌 것은?", options:[{id:"A",text:"햄릿"},{id:"B",text:"오셀로"},{id:"C",text:"돈키호테"},{id:"D",text:"맥베스"}], answer:"C", explanation:"돈키호테는 스페인 작가 미겔 데 세르반테스의 작품이다. 햄릿·오셀로·맥베스는 모두 셰익스피어의 4대 비극에 속한다." },
+  { id:"GK004", category:"일반상식", question:"유엔(UN)의 본부가 위치한 도시는?", options:[{id:"A",text:"제네바"},{id:"B",text:"워싱턴 D.C."},{id:"C",text:"런던"},{id:"D",text:"뉴욕"}], answer:"D", explanation:"유엔 본부는 미국 뉴욕 맨해튼에 있으며, 1952년부터 현재 위치에서 운영되고 있다." },
+  { id:"GK005", category:"일반상식", question:"모나리자를 그린 화가는?", options:[{id:"A",text:"미켈란젤로"},{id:"B",text:"레오나르도 다 빈치"},{id:"C",text:"라파엘로"},{id:"D",text:"산드로 보티첼리"}], answer:"B", explanation:"모나리자는 레오나르도 다 빈치가 1503~1519년경에 그린 작품으로, 현재 루브르 박물관에 소장되어 있다." },
+  { id:"GK006", category:"일반상식", question:"인터넷 주소에서 'www'는 무엇의 약자인가?", options:[{id:"A",text:"World Wide Web"},{id:"B",text:"World Wireless Web"},{id:"C",text:"Wide World Web"},{id:"D",text:"Web World Wire"}], answer:"A", explanation:"www는 World Wide Web의 약자로, 팀 버너스리가 1989년 고안한 인터넷 기반 하이퍼텍스트 시스템이다." },
+  { id:"GK007", category:"일반상식", question:"2024년 하계 올림픽이 개최된 도시는?", options:[{id:"A",text:"런던"},{id:"B",text:"로스앤젤레스"},{id:"C",text:"도쿄"},{id:"D",text:"파리"}], answer:"D", explanation:"2024년 하계 올림픽(제33회)은 프랑스 파리에서 개최되었으며, 100년 만에 파리로 올림픽이 돌아왔다." },
+  { id:"GK008", category:"일반상식", question:"피아노 건반에서 흰 건반과 검은 건반의 총 개수는?", options:[{id:"A",text:"76개"},{id:"B",text:"80개"},{id:"C",text:"88개"},{id:"D",text:"92개"}], answer:"C", explanation:"표준 피아노는 흰 건반 52개와 검은 건반 36개로 총 88개의 건반을 가지고 있다." },
+  { id:"GK009", category:"일반상식", question:"ABO 혈액형 기준, 어느 혈액형에도 수혈할 수 있는 혈액형은?", options:[{id:"A",text:"A형"},{id:"B",text:"AB형"},{id:"C",text:"O형"},{id:"D",text:"B형"}], answer:"C", explanation:"O형 혈액은 적혈구 표면에 A·B 항원이 없어 모든 혈액형에 수혈 가능한 만능 공혈자로 불린다." },
+  { id:"GK010", category:"일반상식", question:"국제 표준 시간대의 기준이 되는 도시(본초 자오선)는?", options:[{id:"A",text:"파리"},{id:"B",text:"런던(그리니치)"},{id:"C",text:"뉴욕"},{id:"D",text:"베를린"}], answer:"B", explanation:"본초 자오선(경도 0°)은 영국 런던의 그리니치 천문대를 통과하며, 국제 표준시(UTC)의 기준이 된다." },
+  { id:"KH012", category:"한국사", question:"조선 정조 9년(1785년)에 『경국대전』과 『속대전』을 통합·보완하여 완성한 법전의 이름은?", options:[{id:"A",text:"속대전"},{id:"B",text:"경국대전"},{id:"C",text:"대전통편"},{id:"D",text:"대전회통"}], answer:"C", explanation:"『대전통편』은 정조 9년(1785년) 『경국대전』(1485년)과 영조 때 만들어진 『속대전』(1746년)을 하나로 통합·보완한 조선의 법전이다. 이후 고종 2년(1865년) 『대전회통』으로 이어진다. (국사편찬위원회·한국민족문화대백과사전 교차 확인)" },
+  { id:"GE011", category:"지리", question:"아프리카 대륙에서 해발 고도 기준으로 가장 높은 산은?", options:[{id:"A",text:"케냐산"},{id:"B",text:"킬리만자로"},{id:"C",text:"라스다셴"},{id:"D",text:"드라켄즈버그"}], answer:"B", explanation:"킬리만자로는 탄자니아에 위치하며 해발 5,895 m로 아프리카 대륙에서 가장 높은 산이다. 적도 근처에 위치하지만 정상부에 만년설이 있으며, 기후 변화로 빙하가 급격히 감소하고 있다. (미국 지질조사국·유네스코 교차 확인)" },
+  { id:"GK011", category:"일반상식", question:"2024년 기준 모국어 사용자 수 기준으로 세계에서 가장 많이 쓰이는 언어는?", options:[{id:"A",text:"영어"},{id:"B",text:"힌디어"},{id:"C",text:"스페인어"},{id:"D",text:"중국어(만다린)"}], answer:"D", explanation:"모국어 사용자 수 기준으로 중국어(만다린)가 약 9억 명 이상으로 세계 1위이다. 영어는 모국어와 제2언어를 합친 전체 사용자 기준으로는 1위이지만, 모국어 화자만 기준으로 하면 중국어(만다린)가 가장 많다. (에스놀로그 Ethnologue 2024년 자료 교차 확인)" }
+];
+
+/* ── ScoreManager ── */
+class ScoreManager {
+  calculateScore(isCorrect, timeSpent, consecutiveCorrect, hintUsed) {
+    if (!isCorrect) return 0;
+    let score = 10;
+    if (timeSpent < 10) score += 3;
+    if (!hintUsed) score += 2;
+    score += this.getConsecutiveBonus(consecutiveCorrect);
+    return score;
+  }
+  getConsecutiveBonus(n) {
+    if (n >= 5) return 5;
+    if (n >= 3) return 3;
+    if (n >= 2) return 1;
+    return 0;
+  }
+}
+
+/* ── LocalDataManager ── */
+class LocalDataManager {
+  getHistory() {
+    try { return JSON.parse(localStorage.getItem('quizHistory') || '[]'); }
+    catch { return []; }
+  }
+  saveResult(result) {
+    const h = this.getHistory();
+    h.push({ ...result, timestamp: new Date().toISOString() });
+    localStorage.setItem('quizHistory', JSON.stringify(h));
+  }
+  getBestScore(category) {
+    const h = this.getHistory();
+    const f = (category && category !== '전체') ? h.filter(r => r.category === category) : h;
+    return f.length ? Math.max(...f.map(r => r.score)) : null;
+  }
+  getTotalStats() {
+    const h = this.getHistory();
+    const scores = h.map(r => r.score);
+    return {
+      playCount: h.length,
+      avgScore:  h.length ? Math.round(scores.reduce((a, b) => a + b, 0) / h.length) : 0,
+      bestScore: h.length ? Math.max(...scores) : 0,
+    };
+  }
+  getCategoryStats() {
+    const h = this.getHistory();
+    const cats = {};
+    h.forEach(r => {
+      const key = (r.category && r.category !== '전체') ? r.category : null;
+      if (!key) return;
+      if (!cats[key]) cats[key] = { correct: 0, total: 0, plays: 0 };
+      cats[key].correct += r.correctCount;
+      cats[key].total  += r.totalCount;
+      cats[key].plays++;
+    });
+    return cats;
+  }
+  getLeaderboard(category, limit = 10) {
+    const h = this.getHistory();
+    const f = (category && category !== '전체') ? h.filter(r => r.category === category) : h;
+    return [...f]
+      .sort((a, b) => b.score - a.score || new Date(b.timestamp) - new Date(a.timestamp))
+      .slice(0, limit);
+  }
+}
+
+const sm = new ScoreManager();
+const db = new LocalDataManager();
+
+function exportStudentData() {
+  const nameInput = document.getElementById('student-name-input');
+  const studentName = nameInput ? nameInput.value.trim() : '';
+  if (!studentName) {
+    alert('학생 이름을 입력해주세요.');
+    return;
+  }
+  const history = db.getHistory();
+  if (history.length === 0) {
+    alert('내보낼 퀴즈 기록이 없습니다. 먼저 퀴즈를 풀어보세요.');
+    return;
+  }
+  const exportData = {
+    studentName: studentName,
+    exportDate: new Date().toISOString(),
+    history: history
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `quiz_${studentName}_${new Date().toLocaleDateString('ko-KR').replace(/\. /g, '-').replace('.', '')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ── 게임 모드 설정 ── */
+const MODE_CONFIG = {
+  category: { questions: 10, timeLimit: null, info: '카테고리를 선택하고 10문제를 풀어보세요' },
+  full:     { questions: 40, timeLimit: null, info: '전체 40문제 도전! 모든 카테고리가 출제됩니다' },
+  speed:    { questions: 20, timeLimit: 15,   info: '⚡ 문제당 15초! 20문제 스피드 퀴즈에 도전하세요' },
+};
+
+/* ── 상태 ── */
+let selectedCategory  = null;
+let gameMode          = 'category';
+let quizList          = [];
+let currentIndex      = 0;
+let correctCount      = 0;
+let shuffledOptions   = [];
+let currentResult     = null;
+let totalScore        = 0;
+let hintCount         = 3;
+let hintUsed          = false;
+let consecutiveCorrect = 0;
+let longestStreak     = 0;
+let timerInterval     = null;
+let timeRemaining     = 15;
+let questionStartTime = 0;
+let totalTimeSpent    = 0;
+let isPaused          = false;
+
+/* ── 화면 전환 ── */
+const SCREENS = ['start-screen', 'quiz-screen', 'result-screen', 'stats-screen'];
+function showScreen(id) {
+  SCREENS.forEach(s => {
+    document.getElementById(s).style.display = s === id ? 'block' : 'none';
+  });
+}
+
+/* ── 모드 선택 ── */
+function selectMode(btn) {
+  document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  gameMode = btn.dataset.mode;
+
+  const catSection = document.getElementById('category-section');
+  catSection.style.display = gameMode === 'category' ? '' : 'none';
+
+  if (gameMode === 'category') {
+    selectedCategory = null;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  } else {
+    selectedCategory = '전체';
+  }
+
+  document.getElementById('mode-info').textContent = MODE_CONFIG[gameMode].info;
+  updateBestBanner();
+}
+
+/* ── 카테고리 선택 ── */
+function selectCategory(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCategory = btn.dataset.cat;
+  updateBestBanner();
+}
+
+function updateBestBanner() {
+  const banner = document.getElementById('best-banner');
+  const cat    = (gameMode === 'category') ? selectedCategory : null;
+  const score  = db.getBestScore(cat);
+  if (score !== null) {
+    document.getElementById('best-banner-score').textContent = `${score}점`;
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+/* ── 퀴즈 시작 ── */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  if (gameMode === 'category' && !selectedCategory) {
+    alert('카테고리를 선택해주세요!');
+    return;
+  }
+
+  const config = MODE_CONFIG[gameMode];
+  const pool   = (gameMode === 'category')
+    ? QUESTIONS.filter(q => q.category === selectedCategory)
+    : QUESTIONS;
+
+  quizList          = shuffle(pool).slice(0, config.questions);
+  currentIndex      = 0;
+  correctCount      = 0;
+  totalScore        = 0;
+  consecutiveCorrect = 0;
+  longestStreak     = 0;
+  totalTimeSpent    = 0;
+  hintCount         = 3;
+  hintUsed          = false;
+  isPaused          = false;
+
+  document.getElementById('hint-count').textContent = 3;
+  document.getElementById('hint-btn').disabled      = false;
+  document.getElementById('score-live').textContent = '0점';
+  document.getElementById('combo-badge').style.display = 'none';
+
+  const hasTimer = !!config.timeLimit;
+  document.getElementById('timer-area').style.display = hasTimer ? 'flex' : 'none';
+  document.getElementById('pause-btn').style.display  = hasTimer ? '' : 'none';
+
+  showScreen('quiz-screen');
+  renderQuestion();
+}
+
+/* ── 문제 렌더링 ── */
+function renderQuestion() {
+  stopTimer();
+  hintUsed      = false;
+  isPaused      = false;
+  questionStartTime = Date.now();
+
+  document.getElementById('pause-overlay').style.display = 'none';
+  document.getElementById('pause-btn').textContent       = '⏸ 일시정지';
+
+  const q     = quizList[currentIndex];
+  const total = quizList.length;
+
+  document.getElementById('cat-badge').textContent     = q.category;
+  document.getElementById('progress-text').textContent = `${currentIndex + 1} / ${total}`;
+  document.getElementById('progress-fill').style.width = `${((currentIndex + 1) / total) * 100}%`;
+  document.getElementById('question-text').textContent = q.question;
+  document.getElementById('explanation').style.display = 'none';
+  document.getElementById('next-btn').style.display    = 'none';
+
+  shuffledOptions = shuffle(q.options);
+  const container = document.getElementById('options');
+  container.innerHTML = '';
+  shuffledOptions.forEach((opt, i) => {
+    const label = ['A','B','C','D'][i];
+    const btn   = document.createElement('button');
+    btn.className        = 'option-btn fade-up';
+    btn.style.animationDelay = `${i * 0.06}s`;
+    btn.dataset.optId    = opt.id;
+    btn.innerHTML        = `<span class="opt-label">${label}</span><span>${opt.text}</span>`;
+    btn.onclick          = () => selectAnswer(opt.id, q);
+    container.appendChild(btn);
+  });
+
+  if (MODE_CONFIG[gameMode].timeLimit) startTimer();
+}
+
+/* ── 타이머 ── */
+function startTimer() {
+  timeRemaining = MODE_CONFIG[gameMode].timeLimit;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    if (isPaused) return;
+    timeRemaining--;
+    updateTimerUI();
+    if (timeRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      onTimeUp();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimerUI() {
+  const limit = MODE_CONFIG[gameMode].timeLimit;
+  if (!limit) return;
+  const pct  = (timeRemaining / limit) * 100;
+  const fill = document.getElementById('timer-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 50 ? '#22c55e' : pct > 25 ? '#f59e0b' : '#ef4444';
+  document.getElementById('timer-text').textContent = timeRemaining;
+}
+
+function onTimeUp() {
+  const q = quizList[currentIndex];
+  totalTimeSpent += MODE_CONFIG[gameMode].timeLimit;
+  consecutiveCorrect = 0;
+  updateComboUI();
+
+  document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    btn.disabled = true;
+    if (shuffledOptions[i].id === q.answer) btn.classList.add('correct');
+  });
+
+  const expEl = document.getElementById('explanation');
+  expEl.textContent   = `⏱ 시간 초과! 정답: ${q.options.find(o => o.id === q.answer).text}`;
+  expEl.style.display = 'block';
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent   = currentIndex + 1 < quizList.length ? '다음 문제 →' : '결과 보기 →';
+}
+
+/* ── 일시정지 ── */
+function togglePause() {
+  isPaused = !isPaused;
+  document.getElementById('pause-overlay').style.display = isPaused ? 'flex' : 'none';
+  document.getElementById('pause-btn').textContent       = isPaused ? '▶ 계속' : '⏸ 일시정지';
+}
+
+/* ── 힌트 ── */
+function useHint() {
+  if (hintCount <= 0 || hintUsed) return;
+  const q       = quizList[currentIndex];
+  const allBtns = Array.from(document.querySelectorAll('.option-btn'));
+  const wrong   = allBtns.filter(b => !b.disabled && b.dataset.optId !== q.answer);
+  shuffle(wrong).slice(0, 2).forEach(btn => {
+    btn.classList.add('eliminated');
+    btn.disabled = true;
+  });
+  hintUsed = true;
+  hintCount--;
+  document.getElementById('hint-count').textContent = hintCount;
+  if (hintCount <= 0) document.getElementById('hint-btn').disabled = true;
+}
+
+/* ── 답 선택 ── */
+function selectAnswer(chosenId, q) {
+  stopTimer();
+
+  const timeUsed = (gameMode === 'speed')
+    ? MODE_CONFIG.speed.timeLimit - timeRemaining
+    : Math.round((Date.now() - questionStartTime) / 1000);
+  totalTimeSpent += timeUsed;
+
+  const isCorrect = chosenId === q.answer;
+  if (isCorrect) {
+    consecutiveCorrect++;
+    longestStreak = Math.max(longestStreak, consecutiveCorrect);
+  } else {
+    consecutiveCorrect = 0;
+  }
+  if (isCorrect) correctCount++;
+
+  const gained = sm.calculateScore(isCorrect, timeUsed, consecutiveCorrect, hintUsed);
+  totalScore += gained;
+
+  updateComboUI();
+  document.getElementById('score-live').textContent = `${totalScore}점`;
+
+  document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    btn.disabled = true;
+    const optId  = shuffledOptions[i].id;
+    if (optId === q.answer)  btn.classList.add('correct');
+    else if (optId === chosenId && !btn.classList.contains('eliminated')) btn.classList.add('wrong');
+  });
+
+  const expEl = document.getElementById('explanation');
+  expEl.textContent   = `💬 ${q.explanation}`;
+  expEl.style.display = 'block';
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent   = currentIndex + 1 < quizList.length ? '다음 문제 →' : '결과 보기 →';
+}
+
+function updateComboUI() {
+  const badge = document.getElementById('combo-badge');
+  if (consecutiveCorrect >= 2) {
+    badge.style.display = 'inline-block';
+    document.getElementById('combo-text').textContent = consecutiveCorrect;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+/* ── 다음 문제 / 결과 ── */
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex < quizList.length) renderQuestion();
+  else showResult();
+}
+
+/* ── 결과 화면 ── */
+function showResult() {
+  stopTimer();
+  const total  = quizList.length;
+  const pct    = Math.round((correctCount / total) * 100);
+  const wrong  = total - correctCount;
+  const avgTime = total > 0 ? Math.round(totalTimeSpent / total) : 0;
+  const cat    = selectedCategory || '전체';
+
+  currentResult = {
+    category: cat,
+    score: pct,
+    totalScore,
+    correctCount,
+    totalCount: total,
+    averageResponseTime: avgTime,
+    longestStreak,
+    gameMode,
+  };
+
+  const prevBest = db.getBestScore(cat);
+  db.saveResult(currentResult);
+
+  let emoji, title;
+  if (pct === 100)    { emoji = '🏆'; title = '완벽해요! 만점 달성!'; }
+  else if (pct >= 80) { emoji = '🎉'; title = '훌륭해요! 아주 잘 하셨어요!'; }
+  else if (pct >= 60) { emoji = '😊'; title = '잘 하셨어요! 조금만 더!'; }
+  else if (pct >= 40) { emoji = '🤔'; title = '아쉽지만 다시 도전해 보세요!'; }
+  else                { emoji = '😅'; title = '공부가 더 필요해요!'; }
+
+  document.getElementById('result-emoji').textContent  = emoji;
+  document.getElementById('result-title').textContent  = title;
+  document.getElementById('score-display').textContent = `${pct}점`;
+  document.getElementById('score-pts').textContent     = `획득 ${totalScore}pts`;
+  document.getElementById('score-sub').textContent     = `${total}문제 중 ${correctCount}개 정답`;
+  document.getElementById('stat-correct').textContent  = correctCount;
+  document.getElementById('stat-wrong').textContent    = wrong;
+  document.getElementById('stat-total').textContent    = total;
+
+  const badge = document.getElementById('new-record-badge');
+  badge.style.display = (prevBest === null || pct > prevBest) ? 'inline-block' : 'none';
+
+  document.getElementById('detail-grid').innerHTML = `
+    <div class="detail-box">
+      <div class="d-val">${totalScore}</div>
+      <div class="d-label">획득 점수</div>
+    </div>
+    <div class="detail-box">
+      <div class="d-val">${longestStreak}연속</div>
+      <div class="d-label">최장 연속 정답</div>
+    </div>
+    <div class="detail-box">
+      <div class="d-val">${avgTime}초</div>
+      <div class="d-label">평균 응답 시간</div>
+    </div>
+  `;
+
+  showScreen('result-screen');
+}
+
+function retryQuiz() {
+  stopTimer();
+  quizList          = shuffle(quizList);
+  currentIndex      = 0;
+  correctCount      = 0;
+  totalScore        = 0;
+  consecutiveCorrect = 0;
+  longestStreak     = 0;
+  totalTimeSpent    = 0;
+  hintCount         = 3;
+  hintUsed          = false;
+  isPaused          = false;
+
+  document.getElementById('hint-count').textContent   = 3;
+  document.getElementById('hint-btn').disabled        = false;
+  document.getElementById('score-live').textContent   = '0점';
+  document.getElementById('combo-badge').style.display = 'none';
+
+  showScreen('quiz-screen');
+  renderQuestion();
+}
+
+function goHome() {
+  stopTimer();
+  isPaused = false;
+  showScreen('start-screen');
+  if (gameMode === 'category') {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+    selectedCategory = null;
+  }
+  updateBestBanner();
+}
+
+/* ── 공유 ── */
+function shareResult() {
+  if (!currentResult) return;
+  const { category, score, correctCount, totalCount, totalScore: pts } = currentResult;
+  const text = `🧠 상식 퀴즈 결과\n📚 카테고리: ${category}\n🎯 정확도: ${score}점 (${correctCount}/${totalCount})\n⭐ 획득 점수: ${pts || 0}pts\n✨ 나도 도전해보세요!`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast('📋 결과가 클립보드에 복사되었습니다!'))
+      .catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('📋 결과가 클립보드에 복사되었습니다!'); }
+  catch { showToast('복사에 실패했습니다.'); }
+  document.body.removeChild(ta);
+}
+
+/* ── 통계 화면 ── */
+function showStats() {
+  showScreen('stats-screen');
+  renderStats();
+}
+
+function renderStats() {
+  const stats = db.getTotalStats();
+  document.getElementById('summary-grid').innerHTML = `
+    <div class="summary-box">
+      <div class="s-val">${stats.playCount}</div>
+      <div class="s-label">총 게임 수</div>
+    </div>
+    <div class="summary-box">
+      <div class="s-val">${stats.avgScore}점</div>
+      <div class="s-label">평균 점수</div>
+    </div>
+    <div class="summary-box">
+      <div class="s-val">${stats.bestScore}점</div>
+      <div class="s-label">최고 점수</div>
+    </div>
+  `;
+
+  const catStats = db.getCategoryStats();
+  const cats     = ['한국사','과학','지리','일반상식'];
+  const icons    = { '한국사':'🏯', '과학':'🔬', '지리':'🌍', '일반상식':'💡' };
+  const catEl    = document.getElementById('category-stats');
+
+  if (!Object.keys(catStats).length) {
+    catEl.innerHTML = '<div class="lb-empty">아직 기록이 없습니다. 퀴즈를 플레이해보세요!</div>';
+  } else {
+    catEl.innerHTML = cats.map((cat, i) => {
+      const s = catStats[cat];
+      if (!s) return `
+        <div class="cat-stat-row" style="animation-delay:${i*0.07}s">
+          <div class="cat-stat-top">
+            <span class="cat-stat-name">${icons[cat]} ${cat}</span>
+            <span class="cat-stat-pct" style="color:#334155">-</span>
+          </div>
+          <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:0%"></div></div>
+          <div class="cat-stat-sub">아직 플레이하지 않음</div>
+        </div>`;
+      const pct = Math.round((s.correct / s.total) * 100);
+      return `
+        <div class="cat-stat-row" style="animation-delay:${i*0.07}s">
+          <div class="cat-stat-top">
+            <span class="cat-stat-name">${icons[cat]} ${cat}</span>
+            <span class="cat-stat-pct">${pct}%</span>
+          </div>
+          <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+          <div class="cat-stat-sub">${s.correct}/${s.total} 정답 · ${s.plays}회 플레이</div>
+        </div>`;
+    }).join('');
+  }
+
+  renderLeaderboard('전체');
+}
+
+function renderLeaderboard(category) {
+  const entries = db.getLeaderboard(category);
+  const el      = document.getElementById('leaderboard-list');
+  if (!entries.length) {
+    el.innerHTML = '<div class="lb-empty">아직 기록이 없습니다.</div>';
+    return;
+  }
+  const rankClass = ['gold','silver','bronze'];
+  const rankEmoji = ['🥇','🥈','🥉'];
+  el.innerHTML = entries.map((e, i) => {
+    const date     = new Date(e.timestamp).toLocaleDateString('ko-KR', { month:'short', day:'numeric' });
+    const rank     = i < 3 ? rankEmoji[i] : `${i + 1}`;
+    const cls      = rankClass[i] || '';
+    const modeTag  = e.gameMode === 'speed' ? ' ⚡' : (e.gameMode === 'full' ? ' 🎯' : '');
+    const ptsLine  = e.totalScore ? `<div class="lb-pts">${e.totalScore}pts</div>` : '';
+    return `
+      <div class="lb-entry" style="animation-delay:${i*0.04}s">
+        <div class="lb-rank ${cls}">${rank}</div>
+        <div class="lb-info">
+          <div class="lb-cat">${e.category}${modeTag}</div>
+          <div class="lb-detail">${e.correctCount}/${e.totalCount} 정답 · ${date}</div>
+        </div>
+        <div class="lb-score-group">
+          <div class="lb-score">${e.score}점</div>
+          ${ptsLine}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function switchLeaderboard(btn) {
+  document.querySelectorAll('.lb-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLeaderboard(btn.dataset.cat);
+}
+
+/* ── 토스트 ── */
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
